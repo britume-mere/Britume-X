@@ -1,0 +1,82 @@
+
+name: Deploy BRITUME X to GitHub Pages
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Configure Expo for GitHub Pages
+        run: |
+          OWNER="${GITHUB_REPOSITORY%%/*}"
+          REPO="${GITHUB_REPOSITORY#*/}"
+
+          if [ "$REPO" = "$OWNER.github.io" ]; then
+            BASE_PATH="/"
+          else
+            BASE_PATH="/$REPO/"
+          fi
+
+          node -e "
+            const fs = require('fs');
+            const file = 'app.json';
+            const config = JSON.parse(fs.readFileSync(file, 'utf8'));
+            config.expo = config.expo || {};
+            config.expo.web = config.expo.web || {};
+            config.expo.web.output = 'static';
+            config.expo.experiments = config.expo.experiments || {};
+            config.expo.experiments.baseUrl = process.env.BASE_PATH;
+            fs.writeFileSync(file, JSON.stringify(config, null, 2));
+          "
+        env:
+          BASE_PATH: ${{ github.event.repository.name == format('{0}.github.io', github.repository_owner) && '/' || format('/{0}/', github.event.repository.name) }}
+
+      - name: Build website
+        run: npx expo export --platform web
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload website
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build
+
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
