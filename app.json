@@ -1,22 +1,25 @@
+
 {
   "expo": {
     "name": "BRITUME X",
     "slug": "britume-x",
-    "scheme": "britumex",
     "version": "1.0.0",
     "orientation": "portrait",
+    "scheme": "britumex",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
-    "plugins": ["expo-router"],
     "android": {
-      "package": "com.britume.x",
-      "adaptiveIcon": {
-        "backgroundColor": "#ffffff"
-      }
+      "package": "com.britume.x"
     },
     "web": {
       "bundler": "metro",
       "output": "static"
+    },
+    "plugins": [
+      "expo-router"
+    ],
+    "experiments": {
+      "baseUrl": "/Britume-X"
     }
   }
 }
