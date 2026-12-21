@@ -20,6 +20,10 @@ jobs:
   build:
     runs-on: ubuntu-latest
 
+    env:
+      EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}
+      EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.EXPO_PUBLIC_SUPABASE_ANON_KEY }}
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -32,6 +36,20 @@ jobs:
       - name: Install dependencies
         run: npm install
 
+      - name: Check Supabase configuration
+        run: |
+          if [ -z "$EXPO_PUBLIC_SUPABASE_URL" ]; then
+            echo "Missing EXPO_PUBLIC_SUPABASE_URL secret"
+            exit 1
+          fi
+
+          if [ -z "$EXPO_PUBLIC_SUPABASE_ANON_KEY" ]; then
+            echo "Missing EXPO_PUBLIC_SUPABASE_ANON_KEY secret"
+            exit 1
+          fi
+
+          echo "Supabase configuration is available."
+
       - name: Check TypeScript
         run: npx tsc --noEmit
         continue-on-error: true
@@ -39,16 +57,15 @@ jobs:
       - name: Check Expo configuration
         run: npx expo config --type public
 
-      - name: Export BRITUME X website
+      - name: Build BRITUME X website
         run: npx expo export --platform web --no-minify
 
-      - name: Prepare GitHub Pages SPA
+      - name: Prepare GitHub Pages
         run: |
           test -f dist/index.html
           cp dist/index.html dist/404.html
           touch dist/.nojekyll
-          echo "Website files prepared:"
-          ls -la dist
+          echo "BRITUME X website prepared successfully."
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
